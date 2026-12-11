@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台南遠東香格里拉 醉月樓｜菜單工程與成本控制決策系統</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js & Annotation Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        shangri: {
+                            dark: '#1C1917',      // 深炭灰主色
+                            charcoal: '#292524',  // 次深炭灰
+                            gold: '#C5A059',      // 香檳金強調色
+                            goldLight: '#F4EFE6', // 暖米金底色
+                            goldDark: '#9A7B3E',  // 深金互動色
+                            warmBg: '#FAF9F6'     // 高級暖白背景
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF9F6;
+            color: #1C1917;
+        }
+        /* 自定義捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1EFEA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6D1C7;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #C5A059;
+        }
+        /* 表格內嵌輸入框樣式 */
+        .table-input {
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 4px 6px;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .table-input:hover {
+            border-color: #D6D1C7;
+            background: #FFFFFF;
+        }
+        .table-input:focus {
+            outline: none;
+            border-color: #C5A059;
+            background: #FFFFFF;
+            box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.2);
+        }
+        /* 滑桿美化 */
+        input[type=range] {
+            accent-color: #C5A059;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-shangri-gold selection:text-white">
+
+    <!-- 頂部導航列 (Header) -->
+    <header class="bg-shangri-dark text-white sticky top-0 z-40 shadow-md border-b border-stone-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-shangri-gold to-shangri-goldDark flex items-center justify-center shadow-inner">
+                    <i data-lucide="utensils-crossed" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-semibold tracking-wider uppercase text-shangri-gold">Shangri-La Tainan</span>
+                        <span class="text-stone-500 text-xs">|</span>
+                        <span class="text-xs text-stone-300">資料期間：2026年6-8月</span>
+                    </div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">醉月樓｜菜單工程與成本控制決策系統</h1>
+                </div>
+            </div>
+
+            <!-- 右側功能按鈕群 -->
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <button onclick="openImportModal()" class="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs sm:text-sm font-medium transition border border-stone-700">
+                    <i data-lucide="upload" class="w-4 h-4 text-shangri-gold"></i>
+                    <span class="hidden sm:inline">匯入 Excel / CSV</span>
+                </button>
+                <button onclick="resetToDefaultData()" class="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs sm:text-sm font-medium transition border border-stone-700" title="還原醉月樓預設11道菜色">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-stone-400"></i>
+                    <span class="hidden md:inline">重置範例</span>
+                </button>
+                <button onclick="exportToCSV()" class="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-shangri-gold hover:bg-shangri-goldDark text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>匯出分析報表</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 通知提示框 (替代 alert) -->
+        <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-shangri-dark text-white px-4 py-3 rounded-xl shadow-xl border border-shangri-gold/40 flex items-center space-x-3 transition-all duration-300">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-shangri-gold"></i>
+            <span id="toastMessage" class="text-sm font-medium">操作成功</span>
+        </div>
+
+        <!-- 模組一：高階 KPI 總覽與分析基準線設定 -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 左側 8 欄：整體營運與成本 KPI 卡片 -->
+            <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/80 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-stone-500 mb-2">
+                        <span class="text-xs font-medium">總營業額 (營收)</span>
+                        <div class="p-1.5 bg-amber-50 rounded-lg text-shangri-goldDark"><i data-lucide="dollar-sign" class="w-4 h-4"></i></div>
+                    </div>
+                    <div>
+                        <div id="kpiTotalRevenue" class="text-xl sm:text-2xl font-bold text-stone-900">$0</div>
+                        <div id="kpiTotalQty" class="text-xs text-stone-500 mt-1">總銷售：0 份</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/80 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-stone-500 mb-2">
+                        <span class="text-xs font-medium">總食材成本</span>
+                        <div class="p-1.5 bg-rose-50 rounded-lg text-rose-600"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div>
+                    </div>
+                    <div>
+                        <div id="kpiTotalCost" class="text-xl sm:text-2xl font-bold text-stone-900">$0</div>
+                        <div id="kpiOverallCostRate" class="text-xs font-medium text-rose-600 mt-1">綜合成本率：0.0%</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/80 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-stone-500 mb-2">
+                        <span class="text-xs font-medium">總毛利貢獻金額</span>
+                        <div class="p-1.5 bg-emerald-50 rounded-lg text-emerald-600"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+                    </div>
+                    <div>
+                        <div id="kpiTotalProfit" class="text-xl sm:text-2xl font-bold text-emerald-700">$0</div>
+                        <div id="kpiAvgUnitProfit" class="text-xs text-stone-500 mt-1">平均單份毛利：$0</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200/80 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-stone-500 mb-2">
+                        <span class="text-xs font-medium">象限分佈概況</span>
+                        <div class="p-1.5 bg-stone-100 rounded-lg text-stone-700"><i data-lucide="pie-chart" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1 text-xs mt-1">
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">⭐ 明星: <b id="countStar">0</b></span>
+                        <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">🐮 金牛: <b id="countPlowhorse">0</b></span>
+                        <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-medium">❓ 問題: <b id="countPuzzle">0</b></span>
+                        <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-medium">🐕 瘦狗: <b id="countDog">0</b></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側 4 欄：成本控制分析基準線 (Benchmarks) 控制面板 -->
+            <div class="lg:col-span-4 bg-shangri-dark text-white p-4 rounded-2xl shadow-md border border-stone-800 flex flex-col justify-between">
+                <div class="flex items-center justify-between border-b border-stone-700/80 pb-2 mb-2">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-shangri-gold"></i>
+                        <h2 class="text-sm font-bold text-shangri-gold">成本控制分析基準線 (Benchmarks)</h2>
+                    </div>
+                    <span class="text-[11px] bg-stone-800 text-stone-300 px-2 py-0.5 rounded-full">即時連動分類</span>
+                </div>
+
+                <div class="space-y-2.5 text-xs">
+                    <!-- 人氣基準線切換 -->
+                    <div class="flex items-center justify-between bg-stone-800/70 p-2 rounded-xl">
+                        <div>
+                            <div class="text-stone-400">1. 人氣基準線 (銷售佔比)</div>
+                            <div class="font-bold text-base text-white mt-0.5"><span id="benchmarkPopVal">9.09%</span></div>
+                        </div>
+                        <div class="flex flex-col items-end space-y-1">
+                            <select id="popBenchmarkMode" onchange="recalculateAll()" class="bg-stone-900 border border-stone-700 text-stone-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-shangri-gold">
+                                <option value="mean">純平均佔比 (100% / N)</option>
+                                <option value="rule70">70%法則 ((100%/N)×70%)</option>
+                            </select>
+                            <span id="popFormulaHint" class="text-[10px] text-stone-400">依專案預設：100% ÷ 11道</span>
+                        </div>
+                    </div>
+
+                    <!-- 毛利基準線切換 -->
+                    <div class="flex items-center justify-between bg-stone-800/70 p-2 rounded-xl">
+                        <div>
+                            <div class="text-stone-400">2. 獲利基準線 (毛利率門檻)</div>
+                            <div class="font-bold text-base text-shangri-gold mt-0.5"><span id="benchmarkMarginVal">65.0%</span></div>
+                        </div>
+                        <div class="flex flex-col items-end space-y-1">
+                            <select id="marginBenchmarkMode" onchange="recalculateAll()" class="bg-stone-900 border border-stone-700 text-stone-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-shangri-gold">
+                                <option value="weighted">加權平均毛利率 (總毛利/總營收)</option>
+                                <option value="simple">簡單算術平均毛利率</option>
+                            </select>
+                            <span id="marginFormulaHint" class="text-[10px] text-stone-400">反映實際整體獲利水準</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 模組二：現場目視化看板（四象限泡泡圖 + 近六個月銷售趨勢） -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 四象限泡泡圖 (幹部會議室目視化看板) -->
+            <div class="lg:col-span-7 bg-white p-5 rounded-2xl shadow-sm border border-stone-200/80 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-shangri-gold"></span>
+                            <h2 class="text-base font-bold text-stone-900">菜單工程四象限泡泡圖 (現場目視化看板)</h2>
+                        </div>
+                        <p class="text-xs text-stone-500 mt-0.5">X軸：銷售佔比(%) ｜ Y軸：毛利率(%) ｜ 泡泡大小：總毛利貢獻金額 ｜ 點擊泡泡檢視趨勢</p>
+                    </div>
+                    <div class="flex items-center space-x-2 text-[11px]">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">⭐ 明星</span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">🐮 金牛</span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-medium">❓ 問題</span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-medium">🐕 瘦狗</span>
+                    </div>
+                </div>
+                <div class="relative flex-1 min-h-[340px] w-full">
+                    <canvas id="bubbleChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 右側 5 欄：近六個月銷售趨勢 + 外場推薦卡 -->
+            <div class="lg:col-span-5 flex flex-col space-y-5">
+                <!-- 近六個月銷售趨勢折線圖 -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-stone-200/80 flex-1 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-stone-900">近六個月銷售份數趨勢</h2>
+                            <p class="text-xs text-stone-500">追蹤菜色生命週期，輔助判斷金牛調價與瘦狗汰換</p>
+                        </div>
+                        <select id="trendDishSelect" onchange="updateTrendChart()" class="bg-stone-50 border border-stone-200 text-stone-800 text-xs font-medium rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-shangri-gold max-w-[160px]">
+                            <!-- JS 動態填入 -->
+                        </select>
+                    </div>
+                    <div class="relative flex-1 min-h-[185px] w-full">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 現場目視化：服務人員推薦卡 (優先推這三道) -->
+                <div class="bg-gradient-to-br from-shangri-goldLight to-amber-50/70 p-4 rounded-2xl border border-shangri-gold/40 shadow-sm">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="award" class="w-5 h-5 text-shangri-goldDark"></i>
+                            <h3 class="text-sm font-bold text-stone-900">外場服務人員推薦卡（優先推這三道）</h3>
+                        </div>
+                        <span class="text-[11px] font-medium text-shangri-goldDark bg-white/80 px-2 py-0.5 rounded-full border border-shangri-gold/30">自動鎖定高毛利主力</span>
+                    </div>
+                    <div id="serverRecommendCards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <!-- JS 動態生成前三名推薦菜色 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 模組三：醉月樓 11 道菜色菜單工程明細表 (支援即時編輯) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden">
+            <div class="p-5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h2 class="text-base font-bold text-stone-900">〈菜單工程分析〉醉月樓菜色明細與自動分類表</h2>
+                        <span class="text-xs bg-amber-100 text-amber-800 font-medium px-2.5 py-0.5 rounded-full">支援點擊數值即時修改試算</span>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-1">系統依據上方兩條基準線，自動精算並填入【人氣分類】、【毛利分類】、【菜單工程象限】三欄。</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="addNewDishRow()" class="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 text-shangri-gold"></i>
+                        <span>新增菜色</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-stone-100/90 text-stone-600 text-xs font-semibold border-b border-stone-200">
+                            <th class="py-3 px-3 whitespace-nowrap">菜色名稱</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap w-24">售價 ($)</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap w-24">單份成本 ($)</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap">食材成本率</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap">單份毛利額</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap">毛利率</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap w-24">銷售份數</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap">銷售佔比</th>
+                            <th class="py-3 px-3 text-right whitespace-nowrap">毛利貢獻金額</th>
+                            <th class="py-3 px-2 text-center whitespace-nowrap">近6月趨勢</th>
+                            <th class="py-3 px-2 text-center whitespace-nowrap bg-amber-50/60 text-stone-800">人氣分類</th>
+                            <th class="py-3 px-2 text-center whitespace-nowrap bg-amber-50/60 text-stone-800">毛利分類</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap bg-amber-50/60 text-stone-800">菜單工程象限</th>
+                            <th class="py-3 px-2 text-center whitespace-nowrap w-10"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="menuTableBody" class="divide-y divide-stone-100 text-xs sm:text-sm">
+                        <!-- JS 動態生成 11 道菜色 -->
+                    </tbody>
+                    <tfoot id="menuTableFoot" class="bg-stone-50 font-semibold text-stone-800 text-xs sm:text-sm border-t-2 border-stone-200">
+                        <!-- JS 動態生成合計/平均列 -->
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- 模組四：數位優化決策系統（金牛改善模擬器 & 瘦狗下架影響評估） -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 左側 7 欄：高人氣低毛利（金牛）改善方案與毛利試算 -->
+            <div class="lg:col-span-7 bg-white p-5 rounded-2xl shadow-sm border border-stone-200/80 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">🐮 金牛品項診斷</span>
+                            <h2 class="text-base font-bold text-stone-900">「高人氣、低毛利」改善方案與毛利試算</h2>
+                        </div>
+                        <p class="text-xs text-stone-500 mt-1">針對銷量高但拉低整體毛利率的金牛菜色，模擬「調價、換配方、改份量」之損益改善效果。</p>
+                    </div>
+                </div>
+
+                <!-- 動態生成所有金牛品項的模擬卡片 -->
+                <div id="plowhorseSimulatorContainer" class="mt-4 space-y-4 flex-1">
+                    <!-- JS 動態渲染 -->
+                </div>
+            </div>
+
+            <!-- 右側 5 欄：瘦狗品項下架與替代消費影響模擬 -->
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-stone-200/80 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center space-x-2 pb-3 border-b border-stone-100">
+                        <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-bold">🐕 瘦狗汰換模擬</span>
+                        <h2 class="text-base font-bold text-stone-900">下架與替代消費轉移評估</h2>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-2">勾選擬下架的「瘦狗（低人氣、低毛利）」菜色，系統將納入顧客「替代消費（轉點明星菜色）」的假設，評估移除後對整體毛利結構的淨影響。</p>
+
+                    <!-- 瘦狗菜色勾選清單 -->
+                    <div class="mt-4">
+                        <label class="text-xs font-semibold text-stone-700 block mb-2">1. 勾選擬下架之瘦狗品項：</label>
+                        <div id="dogChecklistContainer" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                            <!-- JS 動態渲染 -->
+                        </div>
+                    </div>
+
+                    <!-- 替代消費轉移率滑桿 -->
+                    <div class="mt-4 bg-stone-50 p-3.5 rounded-xl border border-stone-200/80">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="substitutionRate" class="text-xs font-semibold text-stone-700">2. 顧客替代消費轉移率（轉點明星菜色）</label>
+                            <span id="substitutionRateLabel" class="text-xs font-bold text-shangri-goldDark bg-amber-100/80 px-2 py-0.5 rounded">60%</span>
+                        </div>
+                        <input type="range" id="substitutionRate" min="0" max="100" step="5" value="60" oninput="updateDogSimulation()" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+                            <span>0% (客源完全流失)</span>
+                            <span>50% (半數改點其他菜)</span>
+                            <span>100% (全數轉點明星菜)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 下架模擬結果面板 -->
+                <div class="mt-5 bg-shangri-dark text-white p-4 rounded-xl space-y-2.5">
+                    <div class="text-xs font-semibold text-shangri-gold flex items-center justify-between">
+                        <span>下架後整體損益結構模擬結果</span>
+                        <span id="dogSelectedCount" class="text-[11px] text-stone-400">已選 0 道菜色</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div class="bg-stone-800/80 p-2.5 rounded-lg">
+                            <div class="text-[11px] text-stone-400">整體總毛利淨變動</div>
+                            <div id="dogProfitDiff" class="text-base font-bold text-emerald-400 mt-0.5">+$0</div>
+                        </div>
+                        <div class="bg-stone-800/80 p-2.5 rounded-lg">
+                            <div class="text-[11px] text-stone-400">整體毛利率變動</div>
+                            <div id="dogMarginDiff" class="text-base font-bold text-shangri-gold mt-0.5">+0.00%</div>
+                        </div>
+                    </div>
+                    <p id="dogAdviceText" class="text-[11px] text-stone-300 leading-relaxed pt-1">
+                        請勾選上方瘦狗菜色以檢視汰換對菜單獲利結構的優化效果。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 匯入 Excel / CSV 原始資料彈跳視窗 (Modal) -->
+    <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-stone-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5 text-shangri-goldDark"></i>
+                    <h3 class="text-base font-bold text-stone-900">匯入《題08_菜單工程與產品獲利_原始資料》</h3>
+                </div>
+                <button onclick="closeImportModal()" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-stone-600">
+                <p>您可以直接從 Excel 複製表格內容（包含標題列或純數據列，欄位順序：<strong>菜色名稱、售價、單份食材成本、銷售份數</strong>），並貼入下方文字框中，系統將自動重新計算所有毛利與四象限分類：</p>
+                <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 font-mono text-[11px] text-stone-500">
+                    範例格式（Tab 或逗號分隔）：<br>
+                    廣式片皮鴨(半隻), 1480, 560, 310<br>
+                    醉月東坡肉, 680, 265, 420
+                </div>
+                <textarea id="pasteDataArea" rows="7" placeholder="請在此貼上 Excel 複製的資料（每行一道菜：菜名, 售價, 單份成本, 銷售份數）..." class="w-full rounded-xl border border-stone-300 p-3 text-xs font-mono focus:outline-none focus:border-shangri-gold"></textarea>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl border border-stone-200 text-stone-600 text-xs font-medium hover:bg-stone-50">取消</button>
+                <button onclick="processPastedData()" class="px-4 py-2 rounded-xl bg-shangri-gold hover:bg-shangri-goldDark text-white text-xs font-semibold shadow-sm">確認匯入並重新分析</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 核心邏輯與計算引擎 -->
+    <script>
+        // 註冊 Chart.js Annotation 插件
+        Chart.register(window['chartjs-plugin-annotation']);
+
+        // ==========================================
+        // 1. 醉月樓 11 道經典菜色預設資料庫 (含近6個月趨勢)
+        // ==========================================
+        const DEFAULT_DISHES = [
+            {
+                id: 1,
+                name: "廣式片皮鴨 (一吃)",
+                price: 1680,
+                cost: 490,
+                qty: 340,
+                trend: [290, 305, 315, 325, 330, 340], // 穩定上升
+                simAction: "price",
+                simValue: 5
+            },
+            {
+                id: 2,
+                name: "醉月招牌東坡肉",
+                price: 680,
+                cost: 295, // 成本率 43.4% (高人氣低毛利 -> 金牛)
+                qty: 430,
+                trend: [410, 415, 425, 420, 435, 430], // 高檔持平
+                simAction: "recipe",
+                simValue: 12 // 降成本 12%
+            },
+            {
+                id: 3,
+                name: "蟹粉獅子頭 (位)",
+                price: 420,
+                cost: 115, // 成本率 27.4% (高人氣高毛利 -> 明星)
+                qty: 390,
+                trend: [330, 345, 360, 370, 385, 390], // 明顯上升
+                simAction: "price",
+                simValue: 5
+            },
+            {
+                id: 4,
+                name: "花膠瑤柱燉雞湯 (盅)",
+                price: 780,
+                cost: 210, // 成本率 26.9% (高毛利低人氣 -> 問題)
+                qty: 165,
+                trend: [150, 155, 160, 158, 162, 165],
+                simAction: "price",
+                simValue: 5
+            },
+            {
+                id: 5,
+                name: "櫻花蝦臘味糯米飯",
+                price: 560,
+                cost: 235, // 成本率 42.0% (高人氣低毛利 -> 金牛)
+                qty: 380,
+                trend: [360, 370, 365, 375, 382, 380], // 穩定高人氣
+                simAction: "price",
+                simValue: 8 // 調價 +8%
+            },
+            {
+                id: 6,
+                name: "清蒸澎湖龍虎斑",
+                price: 1580,
+                cost: 690, // 成本率 43.7% (高人氣低毛利 -> 金牛)
+                qty: 315,
+                trend: [300, 310, 305, 320, 318, 315],
+                simAction: "portion",
+                simValue: 10 // 調整規格/份量降本 10%
+            },
+            {
+                id: 7,
+                name: "松露百花釀油條",
+                price: 480,
+                cost: 130, // 成本率 27.1% (高毛利低人氣 -> 問題)
+                qty: 185,
+                trend: [140, 150, 160, 170, 180, 185], // 潛力上升中
+                simAction: "price",
+                simValue: 5
+            },
+            {
+                id: 8,
+                name: "金沙脆皮大蝦球",
+                price: 720,
+                cost: 205, // 成本率 28.5% (高人氣高毛利 -> 明星)
+                qty: 355,
+                trend: [320, 330, 340, 345, 350, 355],
+                simAction: "price",
+                simValue: 5
+            },
+            {
+                id: 9,
+                name: "XO醬爆炒雙脆",
+                price: 620,
+                cost: 260, // 成本率 41.9% (低人氣低毛利 -> 瘦狗)
+                qty: 130,
+                trend: [175, 165, 155, 145, 138, 130], // 持續下滑
+                simAction: "recipe",
+                simValue: 10
+            },
+            {
+                id: 10,
+                name: "無錫醬排骨",
+                price: 580,
+                cost: 245, // 成本率 42.2% (低人氣低毛利 -> 瘦狗)
+                qty: 145,
+                trend: [180, 170, 165, 155, 150, 145], // 持續下滑
+                simAction: "recipe",
+                simValue: 10
+            },
+            {
+                id: 11,
+                name: "楊枝甘露佐燕窩盞",
+                price: 360,
+                cost: 92,  // 成本率 25.6% (高人氣高毛利 -> 明星)
+                qty: 410,
+                trend: [340, 360, 375, 390, 400, 410], // 夏季熱銷上升
+                simAction: "price",
+                simValue: 5
+            }
+        ];
+
+        // 應用程式狀態
+        let dishes = JSON.parse(JSON.stringify(DEFAULT_DISHES));
+        let analyzedDishes = [];
+        let benchmarks = { pop: 0, margin: 0 };
+        let bubbleChartInstance = null;
+        let trendChartInstance = null;
+        let selectedDogIds = new Set();
+
+        // ==========================================
+        // 2. 核心財務與菜單工程計算引擎
+        // ==========================================
+        function recalculateAll() {
+            const popMode = document.getElementById('popBenchmarkMode').value;
+            const marginMode = document.getElementById('marginBenchmarkMode').value;
+
+            // 計算總量與總營收、總成本
+            let totalQty = 0;
+            let totalRevenue = 0;
+            let totalCost = 0;
+            let sumMarginPct = 0;
+
+            dishes.forEach(d => {
+                const qty = Math.max(0, Number(d.qty) || 0);
+                const price = Math.max(1, Number(d.price) || 1);
+                const cost = Math.max(0, Number(d.cost) || 0);
+
+                totalQty += qty;
+                totalRevenue += price * qty;
+                totalCost += cost * qty;
+                sumMarginPct += ((price - cost) / price) * 100;
+            });
+
+            const totalProfit = totalRevenue - totalCost;
+            const overallCostRate = totalRevenue > 0 ? (totalCost / totalRevenue) * 100 : 0;
+            const avgUnitProfit = totalQty > 0 ? totalProfit / totalQty : 0;
+
+            // 設定兩條基準線 (Benchmarks)
+            const n = dishes.length || 1;
+            const pureMeanPop = 100 / n;
+            benchmarks.pop = popMode === 'rule70' ? pureMeanPop * 0.7 : pureMeanPop;
+
+            if (marginMode === 'weighted') {
+                benchmarks.margin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+                document.getElementById('marginFormulaHint').textContent = `總毛利 $${totalProfit.toLocaleString()} ÷ 總營收 $${totalRevenue.toLocaleString()}`;
+            } else {
+                benchmarks.margin = sumMarginPct / n;
+                document.getElementById('marginFormulaHint').textContent = `${n} 道菜色毛利率之算術平均值`;
+            }
+
+            document.getElementById('popFormulaHint').textContent = popMode === 'rule70'
+                ? `(100% ÷ ${n}道) × 70% 經典法則`
+                : `100% ÷ ${n}道 (平均銷售佔比基準)`;
+
+            document.getElementById('benchmarkPopVal').textContent = benchmarks.pop.toFixed(2) + '%';
+            document.getElementById('benchmarkMarginVal').textContent = benchmarks.margin.toFixed(1) + '%';
+
+            // 計算每道菜色指標與四象限歸類
+            let counts = { star: 0, plowhorse: 0, puzzle: 0, dog: 0 };
+
+            analyzedDishes = dishes.map(d => {
+                const price = Math.max(1, Number(d.price) || 1);
+                const cost = Math.max(0, Number(d.cost) || 0);
+                const qty = Math.max(0, Number(d.qty) || 0);
+
+                const unitProfit = price - cost;
+                const costRate = (cost / price) * 100;
+                const marginPct = (unitProfit / price) * 100;
+                const revenue = price * qty;
+                const profitContribution = unitProfit * qty;
+                const salesShare = totalQty > 0 ? (qty / totalQty) * 100 : 0;
+
+                // 人氣分類 & 毛利分類判斷
+                const isHighPop = salesShare >= benchmarks.pop;
+                const isHighMargin = marginPct >= benchmarks.margin;
+
+                const popLabel = isHighPop ? "高人氣" : "低人氣";
+                const marginLabel = isHighMargin ? "高毛利" : "低毛利";
+
+                let quadrant = "";
+                let quadrantKey = "";
+                if (isHighPop && isHighMargin) {
+                    quadrant = "明星 (Star)";
+                    quadrantKey = "star";
+                    counts.star++;
+                } else if (isHighPop && !isHighMargin) {
+                    quadrant = "金牛 (Plowhorse)";
+                    quadrantKey = "plowhorse";
+                    counts.plowhorse++;
+                } else if (!isHighPop && isHighMargin) {
+                    quadrant = "問題 (Puzzle)";
+                    quadrantKey = "puzzle";
+                    counts.puzzle++;
+                } else {
+                    quadrant = "瘦狗 (Dog)";
+                    quadrantKey = "dog";
+                    counts.dog++;
+                }
+
+                // 近6個月趨勢判定
+                const tr = d.trend || [qty, qty, qty, qty, qty, qty];
+                const diffTrend = tr[tr.length - 1] - tr[0];
+                let trendStatus = "持平";
+                if (diffTrend > tr[0] * 0.05) trendStatus = "上升";
+                else if (diffTrend < -tr[0] * 0.05) trendStatus = "下滑";
+
+                return {
+                    ...d,
+                    unitProfit,
+                    costRate,
+                    marginPct,
+                    revenue,
+                    profitContribution,
+                    salesShare,
+                    isHighPop,
+                    isHighMargin,
+                    popLabel,
+                    marginLabel,
+                    quadrant,
+                    quadrantKey,
+                    trendStatus
+                };
+            });
+
+            // 更新高階 KPI 卡片
+            document.getElementById('kpiTotalRevenue').textContent = '$' + totalRevenue.toLocaleString();
+            document.getElementById('kpiTotalQty').textContent = `總銷售：${totalQty.toLocaleString()} 份`;
+            document.getElementById('kpiTotalCost').textContent = '$' + totalCost.toLocaleString();
+            document.getElementById('kpiOverallCostRate').textContent = `綜合成本率：${overallCostRate.toFixed(1)}%`;
+            document.getElementById('kpiTotalProfit').textContent = '$' + totalProfit.toLocaleString();
+            document.getElementById('kpiAvgUnitProfit').textContent = `平均單份毛利：$${Math.round(avgUnitProfit).toLocaleString()}`;
+
+            document.getElementById('countStar').textContent = counts.star;
+            document.getElementById('countPlowhorse').textContent = counts.plowhorse;
+            document.getElementById('countPuzzle').textContent = counts.puzzle;
+            document.getElementById('countDog').textContent = counts.dog;
+
+            // 重新渲染所有視覺化與互動元件
+            renderTable(totalRevenue, totalCost, totalProfit, totalQty, overallCostRate);
+            renderBubbleChart();
+            populateTrendSelect();
+            updateTrendChart();
+            renderServerRecommendCards();
+            renderPlowhorseSimulator();
+            renderDogChecklist();
+            updateDogSimulation();
+        }
+
+        // ==========================================
+        // 3. 渲染菜單工程明細表
+        // ==========================================
+        function renderTable(totalRevenue, totalCost, totalProfit, totalQty, overallCostRate) {
+            const tbody = document.getElementById('menuTableBody');
+            tbody.innerHTML = '';
+
+            analyzedDishes.forEach((d, idx) => {
+                // 象限徽章樣式
+                let badgeStyle = "";
+                let iconEmoji = "";
+                if (d.quadrantKey === "star") {
+                    badgeStyle = "bg-emerald-100 text-emerald-800 border-emerald-200";
+                    iconEmoji = "⭐ ";
+                } else if (d.quadrantKey === "plowhorse") {
+                    badgeStyle = "bg-amber-100 text-amber-800 border-amber-200";
+                    iconEmoji = "🐮 ";
+                } else if (d.quadrantKey === "puzzle") {
+                    badgeStyle = "bg-sky-100 text-sky-800 border-sky-200";
+                    iconEmoji = "❓ ";
+                } else {
+                    badgeStyle = "bg-rose-100 text-rose-800 border-rose-200";
+                    iconEmoji = "🐕 ";
+                }
+
+                // 趨勢標籤樣式
+                let trendBadge = `<span class="inline-flex items-center text-stone-500 text-xs font-medium">➖ 持平</span>`;
+                if (d.trendStatus === "上升") {
+                    trendBadge = `<span class="inline-flex items-center text-emerald-600 text-xs font-semibold">📈 上升</span>`;
+                } else if (d.trendStatus === "下滑") {
+                    trendBadge = `<span class="inline-flex items-center text-rose-600 text-xs font-semibold">📉 下滑</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-amber-50/30 transition-colors group";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 font-medium text-stone-900">
+                        <input type="text" value="${d.name}" onchange="updateDishField(${idx}, 'name', this.value)" class="table-input font-semibold text-stone-800 min-w-[140px]">
+                    </td>
+                    <td class="py-2.5 px-2 text-right">
+                        <input type="number" min="1" value="${d.price}" onchange="updateDishField(${idx}, 'price', this.value)" class="table-input text-right font-mono">
+                    </td>
+                    <td class="py-2.5 px-2 text-right">
+                        <input type="number" min="0" value="${d.cost}" onchange="updateDishField(${idx}, 'cost', this.value)" class="table-input text-right font-mono text-stone-600">
+                    </td>
+                    <td class="py-2.5 px-2 text-right font-mono text-xs ${d.costRate > 38 ? 'text-rose-600 font-semibold' : 'text-stone-600'}">
+                        ${d.costRate.toFixed(1)}%
+                    </td>
+                    <td class="py-2.5 px-2 text-right font-mono font-medium text-stone-800">
+                        $${d.unitProfit.toLocaleString()}
+                    </td>
+                    <td class="py-2.5 px-2 text-right font-mono font-semibold ${d.isHighMargin ? 'text-emerald-600' : 'text-amber-700'}">
+                        ${d.marginPct.toFixed(1)}%
+                    </td>
+                    <td class="py-2.5 px-2 text-right">
+                        <input type="number" min="0" value="${d.qty}" onchange="updateDishField(${idx}, 'qty', this.value)" class="table-input text-right font-mono font-semibold">
+                    </td>
+                    <td class="py-2.5 px-2 text-right font-mono text-xs ${d.isHighPop ? 'text-stone-900 font-bold' : 'text-stone-500'}">
+                        ${d.salesShare.toFixed(2)}%
+                    </td>
+                    <td class="py-2.5 px-3 text-right font-mono font-bold text-stone-900">
+                        $${d.profitContribution.toLocaleString()}
+                    </td>
+                    <td class="py-2.5 px-2 text-center whitespace-nowrap cursor-pointer" onclick="selectDishTrend(${d.id})" title="點擊查看近六個月銷售折線圖">
+                        ${trendBadge}
+                    </td>
+                    <td class="py-2.5 px-2 text-center bg-amber-50/30 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded text-xs font-medium ${d.isHighPop ? 'bg-stone-800 text-white' : 'bg-stone-200/80 text-stone-600'}">
+                            ${d.popLabel}
+                        </span>
+                    </td>
+                    <td class="py-2.5 px-2 text-center bg-amber-50/30 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded text-xs font-medium ${d.isHighMargin ? 'bg-emerald-600 text-white' : 'bg-amber-200/80 text-amber-900'}">
+                            ${d.marginLabel}
+                        </span>
+                    </td>
+                    <td class="py-2.5 px-3 text-center bg-amber-50/30 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${badgeStyle}">
+                            ${iconEmoji}${d.quadrant}
+                        </span>
+                    </td>
+                    <td class="py-2.5 px-2 text-center">
+                        <button onclick="deleteDish(${idx})" class="text-stone-300 hover:text-rose-600 p-1 rounded transition" title="刪除此道菜">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // 表格底部合計列
+            const overallMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+            document.getElementById('menuTableFoot').innerHTML = `
+                <tr>
+                    <td class="py-3 px-3">合計 / 整體平均 (${analyzedDishes.length} 道菜)</td>
+                    <td class="py-3 px-2 text-right font-mono text-stone-500">-</td>
+                    <td class="py-3 px-2 text-right font-mono text-stone-500">-</td>
+                    <td class="py-3 px-2 text-right font-mono text-rose-700">${overallCostRate.toFixed(1)}%</td>
+                    <td class="py-3 px-2 text-right font-mono text-stone-500">-</td>
+                    <td class="py-3 px-2 text-right font-mono text-emerald-700">${overallMargin.toFixed(1)}%</td>
+                    <td class="py-3 px-2 text-right font-mono">${totalQty.toLocaleString()}</td>
+                    <td class="py-3 px-2 text-right font-mono">100.00%</td>
+                    <td class="py-3 px-3 text-right font-mono text-emerald-700">$${totalProfit.toLocaleString()}</td>
+                    <td colspan="5" class="py-3 px-3 text-right text-xs font-normal text-stone-500">
+                        基準線：人氣 ≥ ${benchmarks.pop.toFixed(2)}% ｜ 毛利率 ≥ ${benchmarks.margin.toFixed(1)}%
+                    </td>
+                </tr>
+            `;
+
+            lucide.createIcons();
+        }
+
+        function updateDishField(index, field, value) {
+            if (field === 'name') {
+                dishes[index].name = value.trim() || `菜色 ${index + 1}`;
+            } else {
+                dishes[index][field] = Math.max(0, parseFloat(value) || 0);
+            }
+            recalculateAll();
+        }
+
+        function addNewDishRow() {
+            const newId = dishes.length > 0 ? Math.max(...dishes.map(d => d.id)) + 1 : 1;
+            dishes.push({
+                id: newId,
+                name: `醉月主廚新菜 #${newId}`,
+                price: 650,
+                cost: 195,
+                qty: 250,
+                trend: [210, 220, 230, 235, 245, 250],
+                simAction: "price",
+                simValue: 5
+            });
+            recalculateAll();
+            showToast("已新增一道菜色，您可直接點擊表格修改名稱與數值");
+        }
+
+        function deleteDish(index) {
+            if (dishes.length <= 2) {
+                showToast("系統至少需保留 2 道菜色以進行基準線比較");
+                return;
+            }
+            const removed = dishes.splice(index, 1)[0];
+            selectedDogIds.delete(removed.id);
+            recalculateAll();
+            showToast(`已移除「${removed.name}」`);
+        }
+
+        // ==========================================
+        // 4. 四象限泡泡圖 (Chart.js)
+        // ==========================================
+        function renderBubbleChart() {
+            const ctx = document.getElementById('bubbleChart').getContext('2d');
+
+            // 計算泡泡半徑比例 (依據總毛利貢獻金額)
+            const maxProfit = Math.max(...analyzedDishes.map(d => d.profitContribution), 1);
+
+            const datasetsMap = {
+                star: { label: '⭐ 明星 (高人氣/高毛利)', data: [], backgroundColor: 'rgba(16, 185, 129, 0.72)', borderColor: '#059669' },
+                plowhorse: { label: '🐮 金牛 (高人氣/低毛利)', data: [], backgroundColor: 'rgba(245, 158, 11, 0.75)', borderColor: '#D97706' },
+                puzzle: { label: '❓ 問題 (低人氣/高毛利)', data: [], backgroundColor: 'rgba(14, 165, 233, 0.72)', borderColor: '#0284C7' },
+                dog: { label: '🐕 瘦狗 (低人氣/低毛利)', data: [], backgroundColor: 'rgba(244, 63, 94, 0.72)', borderColor: '#E11D48' }
+            };
+
+            analyzedDishes.forEach(d => {
+                const radius = Math.max(8, Math.min(28, (Math.sqrt(d.profitContribution / maxProfit)) * 26));
+                datasetsMap[d.quadrantKey].data.push({
+                    x: Number(d.salesShare.toFixed(2)),
+                    y: Number(d.marginPct.toFixed(1)),
+                    r: radius,
+                    dishName: d.name,
+                    profit: d.profitContribution,
+                    qty: d.qty,
+                    dishId: d.id
+                });
+            });
+
+            // 動態計算 X 與 Y 軸邊界，確保基準線居中且泡泡不被裁切
+            const xVals = analyzedDishes.map(d => d.salesShare);
+            const yVals = analyzedDishes.map(d => d.marginPct);
+            const minX = Math.max(0, Math.min(...xVals, benchmarks.pop) - 2);
+            const maxX = Math.max(...xVals, benchmarks.pop) + 2.5;
+            const minY = Math.max(0, Math.min(...yVals, benchmarks.margin) - 6);
+            const maxY = Math.min(100, Math.max(...yVals, benchmarks.margin) + 6);
+
+            if (bubbleChartInstance) {
+                bubbleChartInstance.destroy();
+            }
+
+            bubbleChartInstance = new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: Object.values(datasetsMap)
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const el = elements[0];
+                            const raw = bubbleChartInstance.data.datasets[el.datasetIndex].data[el.index];
+                            if (raw && raw.dishId) {
+                                selectDishTrend(raw.dishId);
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#1C1917',
+                            titleColor: '#C5A059',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    const raw = context.raw;
+                                    return [
+                                        `菜色：${raw.dishName}`,
+                                        `銷售佔比：${raw.x}% (${raw.qty} 份)`,
+                                        `毛利率：${raw.y}%`,
+                                        `毛利貢獻：$${raw.profit.toLocaleString()}`
+                                    ];
+                                }
+                            }
+                        },
+                        annotation: {
+                            annotations: {
+                                vLine: {
+                                    type: 'line',
+                                    xMin: benchmarks.pop,
+                                    xMax: benchmarks.pop,
+                                    borderColor: '#78716C',
+                                    borderWidth: 1.5,
+                                    borderDash: [6, 6],
+                                    label: {
+                                        display: true,
+                                        content: `人氣基準 ${benchmarks.pop.toFixed(1)}%`,
+                                        position: 'start',
+                                        backgroundColor: '#292524',
+                                        color: '#FAF9F6',
+                                        font: { size: 10 }
+                                    }
+                                },
+                                hLine: {
+                                    type: 'line',
+                                    yMin: benchmarks.margin,
+                                    yMax: benchmarks.margin,
+                                    borderColor: '#C5A059',
+                                    borderWidth: 1.5,
+                                    borderDash: [6, 6],
+                                    label: {
+                                        display: true,
+                                        content: `毛利基準 ${benchmarks.margin.toFixed(1)}%`,
+                                        position: 'end',
+                                        backgroundColor: '#9A7B3E',
+                                        color: '#FFFFFF',
+                                        font: { size: 10 }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '銷售佔比 / 人氣度 (%)',
+                                font: { size: 11, weight: 'bold' },
+                                color: '#57534E'
+                            },
+                            min: minX,
+                            max: maxX,
+                            grid: { color: '#F5F5F4' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '毛利率 (%)',
+                                font: { size: 11, weight: 'bold' },
+                                color: '#57534E'
+                            },
+                            min: minY,
+                            max: maxY,
+                            grid: { color: '#F5F5F4' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 5. 近六個月銷售趨勢折線圖
+        // ==========================================
+        function populateTrendSelect() {
+            const select = document.getElementById('trendDishSelect');
+            const currentVal = select.value;
+            select.innerHTML = '';
+
+            analyzedDishes.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = `${d.name} (${d.trendStatus})`;
+                select.appendChild(opt);
+            });
+
+            if (currentVal && analyzedDishes.some(d => String(d.id) === String(currentVal))) {
+                select.value = currentVal;
+            }
+        }
+
+        function selectDishTrend(dishId) {
+            const select = document.getElementById('trendDishSelect');
+            select.value = dishId;
+            updateTrendChart();
+            const dish = analyzedDishes.find(d => d.id === dishId);
+            if (dish) {
+                showToast(`已切換趨勢圖至：「${dish.name}」`);
+            }
+        }
+
+        function updateTrendChart() {
+            const select = document.getElementById('trendDishSelect');
+            const dishId = Number(select.value) || (analyzedDishes[0] && analyzedDishes[0].id);
+            const dish = analyzedDishes.find(d => d.id === dishId);
+            if (!dish) return;
+
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            if (trendChartInstance) {
+                trendChartInstance.destroy();
+            }
+
+            const lineColor = dish.trendStatus === '上升' ? '#059669' : (dish.trendStatus === '下滑' ? '#E11D48' : '#C5A059');
+            const bgColor = dish.trendStatus === '上升' ? 'rgba(16, 185, 129, 0.12)' : (dish.trendStatus === '下滑' ? 'rgba(244, 63, 94, 0.12)' : 'rgba(197, 160, 89, 0.15)');
+
+            trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['2026/03', '2026/04', '2026/05', '2026/06', '2026/07', '2026/08'],
+                    datasets: [{
+                        label: `${dish.name} 月銷售份數`,
+                        data: dish.trend || [dish.qty, dish.qty, dish.qty, dish.qty, dish.qty, dish.qty],
+                        borderColor: lineColor,
+                        backgroundColor: bgColor,
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#FFFFFF',
+                        pointBorderColor: lineColor,
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1C1917',
+                            callbacks: {
+                                label: ctx => `銷售份數：${ctx.parsed.y} 份`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: '#F5F5F4' },
+                            ticks: { font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 6. 外場服務人員推薦卡 (優先推這三道)
+        // ==========================================
+        function renderServerRecommendCards() {
+            const container = document.getElementById('serverRecommendCards');
+            // 優先從「明星」挑選毛利貢獻最高者，若不足3道則從「問題(高毛利)」遞補
+            const stars = analyzedDishes.filter(d => d.quadrantKey === 'star').sort((a, b) => b.profitContribution - a.profitContribution);
+            const puzzles = analyzedDishes.filter(d => d.quadrantKey === 'puzzle').sort((a, b) => b.unitProfit - a.unitProfit);
+            const topThree = [...stars, ...puzzles].slice(0, 3);
+
+            container.innerHTML = topThree.map((d, idx) => `
+                <div class="bg-white/95 p-3 rounded-xl border border-shangri-gold/30 shadow-xs flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-shangri-dark text-shangri-gold">TOP ${idx + 1}</span>
+                            <span class="text-[11px] font-semibold text-emerald-700">毛利 ${d.marginPct.toFixed(0)}%</span>
+                        </div>
+                        <div class="font-bold text-xs text-stone-900 mt-1.5 line-clamp-1" title="${d.name}">${d.name}</div>
+                    </div>
+                    <div class="mt-2 pt-1.5 border-t border-stone-100 flex justify-between items-center text-[11px] text-stone-500">
+                        <span>售價 $${d.price}</span>
+                        <span class="font-semibold text-stone-800">賺 $${d.unitProfit}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 7. 模組四(A)：金牛品項（高人氣低毛利）改善方案與試算
+        // ==========================================
+        function renderPlowhorseSimulator() {
+            const container = document.getElementById('plowhorseSimulatorContainer');
+            const plowhorses = analyzedDishes.filter(d => d.quadrantKey === 'plowhorse');
+
+            if (plowhorses.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 text-center bg-emerald-50/70 rounded-xl border border-emerald-200 text-emerald-800 text-xs">
+                        🎉 太棒了！目前所有高人氣菜色的毛利率皆高於基準線 (${benchmarks.margin.toFixed(1)}%)，無「金牛」毛利拖累品項。
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = plowhorses.map(d => {
+                const action = d.simAction || 'price';
+                const val = d.simValue !== undefined ? d.simValue : 5;
+
+                // 計算模擬後數值
+                let newPrice = d.price;
+                let newCost = d.cost;
+                let newQty = d.qty;
+                let strategyDesc = "";
+
+                if (action === 'price') {
+                    // 方案一：微幅調價 (假設價格彈性 -0.4，即漲價 10% 銷量微降 4%)
+                    newPrice = Math.round(d.price * (1 + val / 100));
+                    const elasticityDrop = (val / 100) * 0.4;
+                    newQty = Math.round(d.qty * (1 - elasticityDrop));
+                    strategyDesc = `微幅調升售價 +${val}%（由 $${d.price} 調至 $${newPrice}），預估高人氣剛性需求僅微幅影響銷量 -${(elasticityDrop * 100).toFixed(1)}%。`;
+                } else if (action === 'recipe') {
+                    // 方案二：換配方/採購優化降成本 (不影響售價與銷量)
+                    newCost = Math.round(d.cost * (1 - val / 100));
+                    strategyDesc = `優化食材採購規格或調整配料配方，單份食材成本降低 -${val}%（由 $${d.cost} 降至 $${newCost}），維持原售價不影響客觀感。`;
+                } else if (action === 'portion') {
+                    // 方案三：改份量/精緻化擺盤 (降成本且微降客訴風險)
+                    newCost = Math.round(d.cost * (1 - val / 100));
+                    newQty = Math.round(d.qty * (1 - (val / 100) * 0.15));
+                    strategyDesc = `調整主副食材配比與精緻化份量，單份成本節省 -${val}%（降至 $${newCost}），同步提升擺盤質感。`;
+                }
+
+                const newUnitProfit = newPrice - newCost;
+                const newMarginPct = newPrice > 0 ? (newUnitProfit / newPrice) * 100 : 0;
+                const newTotalProfit = newUnitProfit * newQty;
+                const profitGain = newTotalProfit - d.profitContribution;
+                const reachesBenchmark = newMarginPct >= benchmarks.margin;
+
+                return `
+                    <div class="p-4 rounded-xl bg-stone-50 border border-stone-200/90 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="font-bold text-sm text-stone-900">${d.name}</span>
+                                    <span class="text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">目前毛利率 ${d.marginPct.toFixed(1)}% (低於基準 ${(benchmarks.margin - d.marginPct).toFixed(1)}%)</span>
+                                </div>
+                                <div class="text-[11px] text-stone-500 mt-0.5">
+                                    現況：售價 $${d.price} ｜ 成本 $${d.cost} ｜ 銷量 ${d.qty} 份 ｜ 現有毛利貢獻 $${d.profitContribution.toLocaleString()}
+                                </div>
+                            </div>
+
+                            <!-- 三選一改善方案切換器 -->
+                            <select onchange="updatePlowhorseSim(${d.id}, 'simAction', this.value)" class="bg-white border border-stone-300 text-stone-800 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-shangri-gold">
+                                <option value="price" ${action === 'price' ? 'selected' : ''}>方案A：微幅調價 (Price)</option>
+                                <option value="recipe" ${action === 'recipe' ? 'selected' : ''}>方案B：換配方降成本 (Recipe)</option>
+                                <option value="portion" ${action === 'portion' ? 'selected' : ''}>方案C：改份量控成本 (Portion)</option>
+                            </select>
+                        </div>
+
+                        <!-- 調整幅度滑桿 -->
+                        <div class="flex items-center space-x-3 bg-white px-3 py-2 rounded-lg border border-stone-200/70">
+                            <span class="text-xs font-medium text-stone-600 whitespace-nowrap">
+                                ${action === 'price' ? '調價幅度：' : '降本幅度：'}
+                            </span>
+                            <input type="range" min="2" max="20" step="1" value="${val}" oninput="updatePlowhorseSim(${d.id}, 'simValue', this.value)" class="flex-1 cursor-pointer">
+                            <span class="text-xs font-bold text-shangri-goldDark w-10 text-right">${action === 'price' ? '+' : '-'}${val}%</span>
+                        </div>
+
+                        <p class="text-xs text-stone-600 leading-relaxed">${strategyDesc}</p>
+
+                        <!-- 試算結果對比列 -->
+                        <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+                            <div class="bg-white p-2.5 rounded-lg border border-stone-200/70">
+                                <div class="text-[11px] text-stone-400">試算後毛利率</div>
+                                <div class="font-bold text-sm mt-0.5 ${reachesBenchmark ? 'text-emerald-600' : 'text-amber-700'}">
+                                    ${newMarginPct.toFixed(1)}%
+                                    <span class="text-[10px] font-normal">${reachesBenchmark ? '✅ 晉升明星' : '(+' + (newMarginPct - d.marginPct).toFixed(1) + '%)'}</span>
+                                </div>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-stone-200/70">
+                                <div class="text-[11px] text-stone-400">試算後總毛利貢獻</div>
+                                <div class="font-bold text-sm text-stone-900 mt-0.5">$${newTotalProfit.toLocaleString()}</div>
+                            </div>
+                            <div class="bg-emerald-50/90 p-2.5 rounded-lg border border-emerald-200">
+                                <div class="text-[11px] text-emerald-700">預期毛利淨增加</div>
+                                <div class="font-bold text-sm text-emerald-700 mt-0.5">${profitGain >= 0 ? '+' : ''}$${profitGain.toLocaleString()}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updatePlowhorseSim(dishId, key, val) {
+            const target = dishes.find(d => d.id === dishId);
+            if (target) {
+                target[key] = key === 'simValue' ? Number(val) : val;
+                recalculateAll();
+            }
+        }
+
+        // ==========================================
+        // 8. 模組四(B)：瘦狗下架與替代消費影響模擬
+        // ==========================================
+        function renderDogChecklist() {
+            const container = document.getElementById('dogChecklistContainer');
+            const dogs = analyzedDishes.filter(d => d.quadrantKey === 'dog');
+
+            if (dogs.length === 0) {
+                container.innerHTML = `<div class="text-xs text-stone-400 p-2">目前無分類為「瘦狗」之菜色。</div>`;
+                return;
+            }
+
+            // 預設自動勾選第一道瘦狗方便管理者直接看到模擬效果（僅首次）
+            if (selectedDogIds.size === 0 && dogs.length > 0 && !window._dogInitDone) {
+                selectedDogIds.add(dogs[0].id);
+                window._dogInitDone = true;
+            }
+
+            container.innerHTML = dogs.map(d => {
+                const checked = selectedDogIds.has(d.id) ? 'checked' : '';
+                return `
+                    <label class="flex items-center justify-between p-2.5 rounded-xl border ${checked ? 'bg-rose-50/70 border-rose-200' : 'bg-stone-50 border-stone-200/70'} cursor-pointer hover:bg-rose-50/40 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <input type="checkbox" ${checked} onchange="toggleDogSelection(${d.id})" class="rounded text-rose-600 focus:ring-rose-500 w-4 h-4">
+                            <div>
+                                <div class="text-xs font-bold text-stone-800">${d.name}</div>
+                                <div class="text-[11px] text-stone-500">銷量 ${d.qty} 份 ｜ 毛利率 ${d.marginPct.toFixed(1)}% ｜ 趨勢：${d.trendStatus}</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono font-semibold text-stone-600">毛利 $${d.profitContribution.toLocaleString()}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function toggleDogSelection(dishId) {
+            if (selectedDogIds.has(dishId)) {
+                selectedDogIds.delete(dishId);
+            } else {
+                selectedDogIds.add(dishId);
+            }
+            renderDogChecklist();
+            updateDogSimulation();
+        }
+
+        function updateDogSimulation() {
+            const subRate = Number(document.getElementById('substitutionRate').value) || 0;
+            document.getElementById('substitutionRateLabel').textContent = subRate + '%';
+
+            // 計算目前總營收與總毛利
+            let baseRev = 0;
+            let baseProfit = 0;
+            analyzedDishes.forEach(d => {
+                baseRev += d.revenue;
+                baseProfit += d.profitContribution;
+            });
+            const baseMarginPct = baseRev > 0 ? (baseProfit / baseRev) * 100 : 0;
+
+            // 計算被下架瘦狗損失的份數、營收與毛利
+            let removedQty = 0;
+            let removedRev = 0;
+            let removedProfit = 0;
+            let actualSelectedCount = 0;
+
+            analyzedDishes.forEach(d => {
+                if (d.quadrantKey === 'dog' && selectedDogIds.has(d.id)) {
+                    removedQty += d.qty;
+                    removedRev += d.revenue;
+                    removedProfit += d.profitContribution;
+                    actualSelectedCount++;
+                }
+            });
+
+            document.getElementById('dogSelectedCount').textContent = `已選 ${actualSelectedCount} 道菜色`;
+
+            // 假設轉移的客源平均點購「明星菜色」
+            const stars = analyzedDishes.filter(d => d.quadrantKey === 'star');
+            const refPool = stars.length > 0 ? stars : analyzedDishes.filter(d => !selectedDogIds.has(d.id));
+            const avgStarPrice = refPool.length > 0 ? refPool.reduce((s, d) => s + d.price, 0) / refPool.length : 0;
+            const avgStarUnitProfit = refPool.length > 0 ? refPool.reduce((s, d) => s + d.unitProfit, 0) / refPool.length : 0;
+
+            const transferredQty = removedQty * (subRate / 100);
+            const gainedRev = transferredQty * avgStarPrice;
+            const gainedProfit = transferredQty * avgStarUnitProfit;
+
+            const newRev = baseRev - removedRev + gainedRev;
+            const newProfit = baseProfit - removedProfit + gainedProfit;
+            const newMarginPct = newRev > 0 ? (newProfit / newRev) * 100 : 0;
+
+            const profitDiff = Math.round(newProfit - baseProfit);
+            const marginDiff = newMarginPct - baseMarginPct;
+
+            const profitDiffEl = document.getElementById('dogProfitDiff');
+            profitDiffEl.textContent = `${profitDiff >= 0 ? '+' : ''}$${profitDiff.toLocaleString()}`;
+            profitDiffEl.className = `text-base font-bold mt-0.5 ${profitDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const marginDiffEl = document.getElementById('dogMarginDiff');
+            marginDiffEl.textContent = `${marginDiff >= 0 ? '+' : ''}${marginDiff.toFixed(2)}%`;
+
+            const adviceEl = document.getElementById('dogAdviceText');
+            if (actualSelectedCount === 0) {
+                adviceEl.textContent = "請勾選上方瘦狗菜色以檢視汰換對菜單獲利結構的優化效果。";
+            } else if (profitDiff >= 0) {
+                adviceEl.textContent = `✅ 建議執行下架！即使僅有 ${subRate}% 客源轉點高毛利明星菜色，整體總毛利仍可淨增加 $${profitDiff.toLocaleString()}，且能精簡後場備料與庫存報廢成本。`;
+            } else {
+                adviceEl.textContent = `⚠️ 若轉移率僅 ${subRate}%，總毛利將微幅減少 $${Math.abs(profitDiff).toLocaleString()}，但整體毛利率仍提升 +${marginDiff.toFixed(2)}%。建議搭配外場推薦卡引導點餐以拉高轉移率。`;
+            }
+        }
+
+        // ==========================================
+        // 9. 匯入 Excel/CSV 貼上與匯出報表功能
+        // ==========================================
+        function openImportModal() {
+            document.getElementById('importModal').classList.remove('hidden');
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.add('hidden');
+        }
+
+        function processPastedData() {
+            const text = document.getElementById('pasteDataArea').value.trim();
+            if (!text) {
+                showToast("請先貼上菜色數據再點擊匯入");
+                return;
+            }
+
+            const lines = text.split(/\r?\n/);
+            const parsed = [];
+
+            lines.forEach((line, idx) => {
+                // 支援 Tab (Excel直接複製) 或 逗號分隔
+                const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+                if (parts.length >= 4) {
+                    const name = parts[0].trim();
+                    const price = parseFloat(parts[1].replace(/[$,]/g, ''));
+                    const cost = parseFloat(parts[2].replace(/[$,]/g, ''));
+                    const qty = parseFloat(parts[3].replace(/[,]/g, ''));
+
+                    // 跳過標題列
+                    if (!isNaN(price) && !isNaN(cost) && !isNaN(qty) && price > 0) {
+                        parsed.push({
+                            id: idx + 1,
+                            name: name || `菜色 ${idx + 1}`,
+                            price,
+                            cost,
+                            qty,
+                            trend: [Math.round(qty * 0.92), Math.round(qty * 0.95), Math.round(qty * 0.97), Math.round(qty * 0.98), Math.round(qty * 0.99), qty],
+                            simAction: "price",
+                            simValue: 5
+                        });
+                    }
+                }
+            });
+
+            if (parsed.length < 2) {
+                showToast("格式辨識失敗，請確認每行包含：菜名、售價、單份成本、銷售份數");
+                return;
+            }
+
+            dishes = parsed;
+            selectedDogIds.clear();
+            window._dogInitDone = false;
+            closeImportModal();
+            recalculateAll();
+            showToast(`成功匯入 ${parsed.length} 道菜色並完成四象限分類！`);
+        }
+
+        function resetToDefaultData() {
+            dishes = JSON.parse(JSON.stringify(DEFAULT_DISHES));
+            selectedDogIds.clear();
+            window._dogInitDone = false;
+            recalculateAll();
+            showToast("已還原醉月樓預設 11 道菜色原始資料");
+        }
+
+        function exportToCSV() {
+            const headers = [
+                "菜色名稱", "售價", "單份食材成本", "食材成本率(%)",
+                "單份毛利額", "毛利率(%)", "銷售份數", "銷售佔比(%)",
+                "毛利貢獻金額", "人氣分類", "毛利分類", "菜單工程象限"
+            ];
+
+            const rows = analyzedDishes.map(d => [
+                `"${d.name}"`,
+                d.price,
+                d.cost,
+                d.costRate.toFixed(1) + "%",
+                d.unitProfit,
+                d.marginPct.toFixed(1) + "%",
+                d.qty,
+                d.salesShare.toFixed(2) + "%",
+                d.profitContribution,
+                d.popLabel,
+                d.marginLabel,
+                d.quadrant
+            ]);
+
+            // 加入 BOM 確保 Excel 開啟中文不亂碼
+            const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "醉月樓_菜單工程分析與獲利決策報表_2026.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("已成功匯出《醉月樓_菜單工程分析與獲利決策報表.csv》");
+        }
+
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            document.getElementById('toastMessage').textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 3200);
+        }
+
+        // 初始化執行
+        window.onload = function() {
+            recalculateAll();
+        };
+    </script>
+</body>
+</html>
